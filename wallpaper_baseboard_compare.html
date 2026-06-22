@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>벽지 · 걸레받이 색상 비교</title>
+<style>
+  :root{
+    --bg:#1c1b1a;
+    --panel:#262523;
+    --panel-2:#2f2e2b;
+    --line:#3a3936;
+    --text:#ece9e3;
+    --muted:#a7a299;
+    --accent:#c8a96a;
+    --radius:12px;
+    --shadow:0 8px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+  header{
+    padding:22px 20px 14px;
+    text-align:center;
+    border-bottom:1px solid var(--line);
+  }
+  header h1{
+    margin:0;
+    font-size:clamp(18px,3.4vw,26px);
+    letter-spacing:-.02em;
+    font-weight:800;
+  }
+  header p{margin:6px 0 0;color:var(--muted);font-size:13px}
+
+  .wrap{
+    max-width:1200px;
+    margin:0 auto;
+    padding:18px;
+    display:grid;
+    grid-template-columns:1fr 1.15fr 1fr;
+    gap:16px;
+  }
+  @media(max-width:940px){
+    .wrap{grid-template-columns:1fr}
+    .preview-col{order:-1}
+  }
+
+  .col{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+  }
+  .col-head{
+    padding:12px 14px;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    background:var(--panel-2);
+  }
+  .col-head .title{font-weight:700;font-size:14px}
+  .col-head .tag{
+    font-size:11px;color:var(--bg);background:var(--accent);
+    padding:2px 8px;border-radius:20px;font-weight:700;
+  }
+
+  .search{padding:10px 12px;border-bottom:1px solid var(--line)}
+  .search input{
+    width:100%;background:#1a1917;border:1px solid var(--line);
+    color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px;outline:none;
+  }
+  .search input:focus{border-color:var(--accent)}
+
+  .swatches{
+    overflow:auto;
+    padding:10px;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:8px;
+    max-height:62vh;
+  }
+  @media(max-width:940px){.swatches{max-height:none;grid-template-columns:repeat(4,1fr)}}
+  @media(max-width:560px){.swatches{grid-template-columns:repeat(3,1fr)}}
+
+  .sw{
+    cursor:pointer;
+    border-radius:9px;
+    border:2px solid transparent;
+    background:var(--panel-2);
+    padding:4px;
+    text-align:center;
+    transition:transform .12s, border-color .12s;
+  }
+  .sw:hover{transform:translateY(-2px)}
+  .sw.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(200,169,106,.25)}
+  .sw .chip{
+    width:100%;height:46px;border-radius:6px;
+    border:1px solid rgba(0,0,0,.15);
+  }
+  .sw .nm{font-size:10.5px;margin-top:4px;color:var(--muted);line-height:1.25;word-break:keep-all}
+  .sw.active .nm{color:var(--text)}
+
+  /* preview */
+  .preview-col{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px;
+    display:flex;flex-direction:column;gap:14px;
+  }
+  .room{
+    border-radius:10px;overflow:hidden;border:1px solid var(--line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    aspect-ratio:4/3;display:flex;flex-direction:column;position:relative;
+  }
+  .room .wall{flex:1;position:relative;transition:background .2s}
+  .room .wall::after{
+    /* soft ceiling light */
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(120% 80% at 50% -10%, rgba(255,255,255,.18), transparent 60%);
+    pointer-events:none;
+  }
+  .room .floor{height:18%;background:#e4dccb;position:relative}
+  .room .floor::before{
+    content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 2px, transparent 2px 60px);
+  }
+  .room .base{
+    height:34px;width:100%;position:absolute;left:0;
+    bottom:18%;border-top:1px solid rgba(0,0,0,.12);
+    box-shadow:0 -2px 6px rgba(0,0,0,.12);transition:background .2s;
+    z-index:2;
+  }
+
+  .splitbar{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--line);height:90px}
+  .splitbar > div{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:6px}
+  .splitbar small{
+    font-size:10px;background:rgba(0,0,0,.45);color:#fff;
+    padding:2px 7px;border-radius:20px;backdrop-filter:blur(2px);
+  }
+
+  .readout{font-size:13px;color:var(--muted)}
+  .readout b{color:var(--text)}
+  .row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line)}
+  .row:last-child{border-bottom:none}
+  .pill{display:inline-flex;align-items:center;gap:6px}
+  .pill i{width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.2);display:inline-block}
+
+  .contrast{
+    margin-top:2px;font-size:12px;padding:8px 10px;border-radius:8px;
+    background:var(--panel-2);border:1px solid var(--line);
+  }
+  .contrast .v{font-weight:800;color:var(--accent)}
+  .btns{display:flex;gap:8px}
+  .btns button{
+    flex:1;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:9px;font-size:12.5px;cursor:pointer;font-weight:600;
+  }
+  .btns button:hover{border-color:var(--accent)}
+  footer{text-align:center;color:#6c6a64;font-size:11px;padding:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>벽지 · 걸레받이 색상 비교</h1>
+  <p>벽지(데코시트)와 걸레받이(마감재)를 하나씩 골라 한 벽면에 함께 미리보기</p>
+</header>
+
+<div class="wrap">
+  <!-- 벽지 -->
+  <section class="col">
+    <div class="col-head"><span class="title">벽지 (데코시트)</span><span class="tag">WALL</span></div>
+    <div class="search"><input id="searchWall" placeholder="벽지 검색… (예: 그레이, 펄)"></div>
+    <div class="swatches" id="wallGrid"></div>
+  </section>
+
+  <!-- 미리보기 -->
+  <section class="preview-col">
+    <div class="room">
+      <div class="wall" id="pvWall"></div>
+      <div class="base" id="pvBase"></div>
+      <div class="floor"></div>
+    </div>
+
+    <div class="splitbar">
+      <div id="halfWall"><small id="lblWall">벽지 선택</small></div>
+      <div id="halfBase"><small id="lblBase">걸레받이 선택</small></div>
+    </div>
+
+    <div class="readout">
+      <div class="row"><span>벽지</span><span class="pill"><i id="dotWall"></i><b id="nameWall">—</b></span></div>
+      <div class="row"><span>걸레받이</span><span class="pill"><i id="dotBase"></i><b id="nameBase">—</b></span></div>
+    </div>
+
+    <div class="contrast">명도 대비 <span class="v" id="contrastVal">—</span> · <span id="contrastTxt">두 색을 모두 선택하세요</span></div>
+
+    <div class="btns">
+      <button id="swapBtn">↕ 위치 바꾸기</button>
+      <button id="resetBtn">초기화</button>
+    </div>
+  </section>
+
+  <!-- 걸레받이 -->
+  <section class="col">
+    <div class="col-head"><span class="title">걸레받이 (마감재)</span><span class="tag">TRIM</span></div>
+    <div class="search"><input id="searchBase" placeholder="걸레받이 검색… (예: 오크, 화이트)"></div>
+    <div class="swatches" id="baseGrid"></div>
+  </section>
+</div>
+
+<footer>제품 색상은 모니터 환경에 따라 실제와 차이가 있을 수 있습니다.</footer>
+
+<script>
+/* ── 데이터: hex는 샘플 이미지 기준 근사값, w=true면 우드결 텍스처 ── */
+const WALL = [
+  {n:"펄 화이트",c:"#f3f3f0"},{n:"유광 화이트",c:"#f8f9fa"},{n:"카본엠보 화이트",c:"#e8e9eb"},
+  {n:"메탈엠보 화이트",c:"#e5e7e9"},{n:"빈티지 화이트",c:"#f0eee8"},{n:"빈티지 아이보리",c:"#ece2cd"},
+  {n:"반짝이 베이지",c:"#efe6cd"},{n:"가죽무늬 베이지",c:"#eee5d3"},{n:"패브릭 아이보리",c:"#e7dfca",w:true},
+  {n:"패브릭 브라운",c:"#cbb699",w:true},{n:"패브릭 에쉬그레이",c:"#aea48f",w:true},{n:"패브릭 체크 그레이",c:"#a69c8d"},
+  {n:"엠보 그레이",c:"#c7c9c6"},{n:"메탈 그레이",c:"#c0c2c4"},{n:"펄 그레이",c:"#b6b9bd"},
+  {n:"펄 핑크",c:"#f1e4e6"},{n:"펄 블루",c:"#b6cde0"},{n:"빈티지 블루",c:"#cad7db"},
+  {n:"타일 에메랄드",c:"#8ccdc7"},{n:"메탈 딥블루",c:"#586a78"},{n:"펄 네이비",c:"#2d385a"},
+  {n:"펄 인디고",c:"#474c54"},{n:"패브릭 시크체크 블랙",c:"#46443f"},{n:"메탈엠보 블랙",c:"#383a3c"},
+  {n:"펄 블랙",c:"#29292c"},{n:"가죽무늬 블랙",c:"#28282a"},{n:"카본엠보 블랙",c:"#1e1f21"}
+];
+const BASE = [
+  {n:"순백색",c:"#fbfbfb"},{n:"백색(무광래핑)",c:"#fafafa"},{n:"중백색",c:"#f3f3ef"},
+  {n:"펄백색",c:"#eeeeec"},{n:"연회색",c:"#d8dad7"},{n:"라이트애쉬",c:"#d7d1c3",w:true},
+  {n:"로프트우드",c:"#ddd1c3",w:true},{n:"화이트워시오크",c:"#dcd5ca",w:true},{n:"그레이",c:"#c0c4bd"},
+  {n:"진회색",c:"#b1b4b2"},{n:"소프트오크",c:"#dfc29f",w:true},{n:"오크7",c:"#c5995d",w:true},
+  {n:"오크2",c:"#c79a62",w:true},{n:"아카시아",c:"#af8c5d",w:true},{n:"워시오크",c:"#b8a787",w:true},
+  {n:"체리",c:"#a6592a",w:true},{n:"오크8",c:"#896340",w:true},{n:"두시에",c:"#593329",w:true},
+  {n:"오크브라운",c:"#594941",w:true},{n:"월넛",c:"#493329",w:true},{n:"차콜",c:"#494c4e"}
+];
+
+const state={wall:null,base:null};
+
+function woodBg(hex){
+  // 우드결 느낌: 같은 색 위에 미세한 명암 줄무늬
+  return `repeating-linear-gradient(180deg, rgba(0,0,0,.05) 0 1px, rgba(255,255,255,.04) 1px 3px), ${hex}`;
+}
+function fill(el,item){
+  if(!item){el.style.background="";return;}
+  el.style.background = item.w ? woodBg(item.c) : item.c;
+}
+
+function buildGrid(list,gridId,kind){
+  const grid=document.getElementById(gridId);
+  grid.innerHTML="";
+  list.forEach((it)=>{
+    const d=document.createElement("div");
+    d.className="sw";d.dataset.n=it.n;
+    const chip=document.createElement("div");chip.className="chip";
+    chip.style.background = it.w ? woodBg(it.c) : it.c;
+    const nm=document.createElement("div");nm.className="nm";nm.textContent=it.n;
+    d.appendChild(chip);d.appendChild(nm);
+    d.onclick=()=>select(kind,it,d);
+    grid.appendChild(d);
+  });
+}
+
+function select(kind,item,el){
+  state[kind]=item;
+  // 활성 표시
+  el.parentElement.querySelectorAll(".sw").forEach(s=>s.classList.remove("active"));
+  el.classList.add("active");
+  render();
+}
+
+function lum(hex){
+  const r=parseInt(hex.substr(1,2),16)/255,
+        g=parseInt(hex.substr(3,2),16)/255,
+        b=parseInt(hex.substr(5,2),16)/255;
+  const f=v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);
+  return .2126*f(r)+.7152*f(g)+.0722*f(b);
+}
+function ratio(a,b){const L1=lum(a),L2=lum(b);const hi=Math.max(L1,L2),lo=Math.min(L1,L2);return (hi+.05)/(lo+.05);}
+
+function render(){
+  fill(document.getElementById("pvWall"),state.wall);
+  fill(document.getElementById("pvBase"),state.base);
+  fill(document.getElementById("halfWall"),state.wall);
+  fill(document.getElementById("halfBase"),state.base);
+
+  document.getElementById("nameWall").textContent=state.wall?state.wall.n:"—";
+  document.getElementById("nameBase").textContent=state.base?state.base.n:"—";
+  document.getElementById("dotWall").style.background=state.wall?state.wall.c:"transparent";
+  document.getElementById("dotBase").style.background=state.base?state.base.c:"transparent";
+  document.getElementById("lblWall").textContent=state.wall?state.wall.n:"벽지 선택";
+  document.getElementById("lblBase").textContent=state.base?state.base.n:"걸레받이 선택";
+
+  if(state.wall&&state.base){
+    const r=ratio(state.wall.c,state.base.c);
+    document.getElementById("contrastVal").textContent=r.toFixed(2)+" : 1";
+    let txt;
+    if(r<1.5) txt="거의 톤온톤 — 차분하고 자연스러운 매치";
+    else if(r<3) txt="은은한 대비 — 무난하게 어울림";
+    else if(r<6) txt="뚜렷한 대비 — 걸레받이 라인이 선명함";
+    else txt="강한 대비 — 포인트/모던 느낌";
+    document.getElementById("contrastTxt").textContent=txt;
+  }else{
+    document.getElementById("contrastVal").textContent="—";
+    document.getElementById("contrastTxt").textContent="두 색을 모두 선택하세요";
+  }
+}
+
+function filterGrid(inputId,gridId){
+  const q=document.getElementById(inputId).value.trim();
+  document.querySelectorAll(`#${gridId} .sw`).forEach(s=>{
+    s.style.display = !q || s.dataset.n.includes(q) ? "" : "none";
+  });
+}
+
+document.getElementById("searchWall").oninput=()=>filterGrid("searchWall","wallGrid");
+document.getElementById("searchBase").oninput=()=>filterGrid("searchBase","baseGrid");
+
+document.getElementById("swapBtn").onclick=()=>{
+  const t=state.wall;state.wall=state.base;state.base=t;
+  // 활성표시 초기화(교차되므로 그리드 하이라이트는 해제)
+  document.querySelectorAll(".sw").forEach(s=>s.classList.remove("active"));
+  render();
+};
+document.getElementById("resetBtn").onclick=()=>{
+  state.wall=null;state.base=null;
+  document.querySelectorAll(".sw").forEach(s=>s.classList.remove("active"));
+  render();
+};
+
+buildGrid(WALL,"wallGrid","wall");
+buildGrid(BASE,"baseGrid","base");
+render();
+</script>
+</body>
+</html>
